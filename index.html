@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Xポスト">
+  <meta name="theme-color" content="#000000">
+  <title>Xクイックポスト</title>
+  <style>
+    :root {
+      --bg: #000;
+      --surface: #111;
+      --surface2: #1a1a1a;
+      --border: #2a2a2a;
+      --text: #e7e9ea;
+      --text-muted: #71767b;
+      --accent: #1d9bf0;
+      --accent-hover: #1a8cd8;
+      --danger: #f4212e;
+      --radius: 16px;
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding-top: calc(var(--safe-top) + 16px);
+      padding-bottom: calc(var(--safe-bottom) + 80px);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px 16px;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1 svg { width: 24px; height: 24px; fill: var(--text); }
+
+    .header-actions { display: flex; gap: 8px; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s, background 0.15s;
+    }
+
+    button:active { opacity: 0.7; }
+
+    .icon-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    /* --- Tab bar --- */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin: 0 20px 20px;
+    }
+
+    .tab {
+      flex: 1;
+      background: none;
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 500;
+      padding: 10px;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .tab.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+
+    /* --- Sections --- */
+    .section { display: none; padding: 0 16px; }
+    .section.active { display: block; }
+
+    /* --- Template cards --- */
+    .category-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 0 4px 8px;
+      margin-top: 4px;
+    }
+
+    .template-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+
+    .template-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      text-align: left;
+      color: var(--text);
+      position: relative;
+      cursor: default;
+    }
+
+    .template-card:hover { background: var(--surface2); }
+
+    .template-card .emoji {
+      font-size: 28px;
+      flex-shrink: 0;
+      width: 44px;
+      text-align: center;
+    }
+
+    .template-card .body { flex: 1; min-width: 0; }
+
+    .template-card .label {
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .template-card .preview {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .template-card .post-btn {
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 20px;
+      padding: 8px 18px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .template-card .post-btn:hover { background: var(--accent-hover); }
+
+    /* --- Edit mode --- */
+    .edit-actions {
+      display: none;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    body.editing .edit-actions { display: flex; }
+    body.editing .post-btn { display: none; }
+    body.editing .template-card { padding-right: 12px; }
+
+    .del-btn {
+      background: none;
+      color: var(--danger);
+      font-size: 20px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .drag-handle {
+      color: var(--text-muted);
+      font-size: 20px;
+      cursor: grab;
+      padding: 4px;
+    }
+
+    /* --- Add/Edit form --- */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .form-card h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .field { margin-bottom: 14px; }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .field input, .field textarea, .field select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      padding: 12px 14px;
+      outline: none;
+      resize: vertical;
+    }
+
+    .field input:focus, .field textarea:focus, .field select:focus {
+      border-color: var(--accent);
+    }
+
+    .field textarea { min-height: 90px; }
+
+    .emoji-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .emoji-option {
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: 22px;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .emoji-option.selected { border-color: var(--accent); }
+
+    .form-actions { display: flex; gap: 10px; margin-top: 6px; }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 30px;
+      padding: 13px;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 30px;
+      padding: 13px 20px;
+    }
+
+    /* --- Settings section --- */
+    .settings-group { margin-bottom: 28px; }
+
+    .settings-group h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0 4px;
+      margin-bottom: 10px;
+    }
+
+    .setting-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .setting-row .info { flex: 1; }
+    .setting-row .info .name { font-size: 15px; font-weight: 500; }
+    .setting-row .info .desc { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Toggle */
+    .toggle {
+      position: relative;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 14px;
+      transition: background 0.2s;
+      cursor: pointer;
+    }
+
+    .toggle input:checked + .toggle-track { background: var(--accent); }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+      pointer-events: none;
+    }
+
+    .toggle input:checked ~ .toggle-thumb { transform: translateX(22px); }
+
+    /* Select inside setting */
+    .setting-select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 6px 10px;
+      outline: none;
+    }
+
+    /* --- Toast --- */
+    #toast {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 90px);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 20px;
+      border-radius: 30px;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 999;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* --- Bottom nav --- */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .nav-item {
+      flex: 1;
+      background: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 10px 0 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: color 0.15s;
+    }
+
+    .nav-item.active { color: var(--accent); }
+
+    .nav-item .nav-icon { font-size: 22px; }
+
+    /* --- Empty state --- */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty .big { font-size: 48px; margin-bottom: 12px; }
+    .empty p { font-size: 16px; }
+
+    /* Confirm dialog */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .overlay.open { display: flex; }
+
+    .dialog {
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 480px;
+      padding: 24px 20px calc(var(--safe-bottom) + 24px);
+    }
+
+    .dialog h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .dialog p { font-size: 15px; color: var(--text-muted); margin-bottom: 20px; }
+
+    .dialog-actions { display: flex; flex-direction: column; gap: 10px; }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 30px;
+      padding: 14px;
+      width: 100%;
+    }
+
+    @media (min-width: 600px) {
+      body { max-width: 520px; margin: 0 auto; }
+      .bottom-nav { left: 50%; transform: translateX(-50%); max-width: 520px; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+      #toast { bottom: calc(var(--safe-bottom) + 80px); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+    </svg>
+    クイックポスト
+  </h1>
+  <div class="header-actions">
+    <button class="icon-btn" id="editToggleBtn" title="編集" onclick="toggleEdit()">✏️</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('post')">ポスト</button>
+  <button class="tab" onclick="switchTab('add')">追加</button>
+  <button class="tab" onclick="switchTab('settings')">設定</button>
+</div>
+
+<!-- POST TAB -->
+<div class="section active" id="tab-post">
+  <div id="templateContainer"></div>
+</div>
+
+<!-- ADD TAB -->
+<div class="section" id="tab-add">
+  <div class="form-card">
+    <h3>新しいテンプレート</h3>
+
+    <div class="field">
+      <label>絵文字アイコン</label>
+      <div class="emoji-picker" id="emojiPicker"></div>
+    </div>
+
+    <div class="field">
+      <label>ラベル（ボタン名）</label>
+      <input type="text" id="newLabel" placeholder="例: おはよう" maxlength="30">
+    </div>
+
+    <div class="field">
+      <label>ポストテキスト</label>
+      <textarea id="newText" placeholder="例: おはようございます！今日も頑張ります。" maxlength="250"></textarea>
+    </div>
+
+    <div class="field">
+      <label>カテゴリ（任意）</label>
+      <input type="text" id="newCategory" placeholder="例: 日課、学習、etc." maxlength="20">
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-secondary" onclick="clearForm()">クリア</button>
+      <button class="btn-primary" onclick="addTemplate()">追加する</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS TAB -->
+<div class="section" id="tab-settings">
+  <div class="settings-group">
+    <h3>タイムスタンプ</h3>
+    <div class="setting-row">
+      <div class="info">
+        <div class="name">タイムスタンプを追加</div>
+        <div class="desc">ポストの末尾に現在時刻を付ける</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="tsEnabled" checked onchange="saveSetting('tsEnabled', this.checked)">
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+    <div class="setting-row">
+      <div class="info">
+        <div class="name">形式</div>
+        <div class="desc" id="tsPreview"></div>
+      </div>
+      <select class="setting-select" id="tsFormat" onchange="saveSetting('tsFormat', this.value); updateTsPreview()">
+        <option value="HH:MM">HH:MM</option>
+        <option value="HH:MM:SS">HH:MM:SS</option>
+        <option value="DATE_HH:MM">日付 HH:MM</option>
+        <option value="FULL">完全</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <div class="info">
+        <div class="name">区切り文字</div>
+      </div>
+      <select class="setting-select" id="tsSeparator" onchange="saveSetting('tsSeparator', this.value); updateTsPreview()">
+        <option value=" ">スペース</option>
+        <option value="\n">改行</option>
+        <option value=" / "> / </option>
+        <option value=" | "> | </option>
+      </select>
+    </div>
+  </div>
+
+  <div class="settings-group">
+    <h3>動作</h3>
+    <div class="setting-row">
+      <div class="info">
+        <div class="name">ポスト後の動作</div>
+        <div class="desc">Xの投稿画面を開く / クリップボードにコピー</div>
+      </div>
+      <select class="setting-select" id="postAction" onchange="saveSetting('postAction', this.value)">
+        <option value="intent">Xで開く</option>
+        <option value="copy">コピーのみ</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="settings-group">
+    <h3>データ</h3>
+    <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
+      <button class="btn-secondary" onclick="exportData()" style="width:100%; border-radius:10px; padding:12px;">📤 テンプレートをエクスポート</button>
+      <button class="btn-secondary" onclick="document.getElementById('importFile').click()" style="width:100%; border-radius:10px; padding:12px;">📥 テンプレートをインポート</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Dialog -->
+<div class="overlay" id="confirmOverlay">
+  <div class="dialog">
+    <h3>削除の確認</h3>
+    <p id="confirmMsg"></p>
+    <div class="dialog-actions">
+      <button class="btn-danger" onclick="confirmDelete()">削除する</button>
+      <button class="btn-secondary" style="width:100%; text-align:center; padding:14px;" onclick="closeConfirm()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-post" onclick="switchTab('post')">
+    <span class="nav-icon">⚡</span>ポスト
+  </button>
+  <button class="nav-item" id="nav-add" onclick="switchTab('add')">
+    <span class="nav-icon">＋</span>追加
+  </button>
+  <button class="nav-item" id="nav-settings" onclick="switchTab('settings')">
+    <span class="nav-icon">⚙️</span>設定
+  </button>
+</nav>
+
+<script>
+// ===== DATA =====
+const DEFAULT_TEMPLATES = [
+  { id: uid(), emoji: "🌅", label: "おはよう", text: "おはようございます！今日も一日頑張ります☀️", category: "日課" },
+  { id: uid(), emoji: "🌙", label: "おやすみ", text: "おやすみなさい🌙今日もお疲れ様でした。", category: "日課" },
+  { id: uid(), emoji: "🦜", label: "Duolingo", text: "Duolingoやった✅", category: "学習" },
+  { id: uid(), emoji: "📚", label: "読書完了", text: "今日の読書完了📚", category: "学習" },
+  { id: uid(), emoji: "🏃", label: "運動完了", text: "今日の運動完了💪", category: "日課" },
+];
+
+const EMOJIS = ["🌅","🌙","☀️","🌊","🔥","⚡","💪","🏃","📚","✅","🦜","🎯","🎵","💡","🍀","🌸","🚀","❤️","😊","🙌"];
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+let templates = load('templates', DEFAULT_TEMPLATES);
+let settings = load('settings', { tsEnabled: true, tsFormat: 'HH:MM', tsSeparator: ' ', postAction: 'intent' });
+let deleteTarget = null;
+
+// ===== TIMESTAMP =====
+function getTimestamp() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const H = pad(now.getHours()), M = pad(now.getMinutes()), S = pad(now.getSeconds());
+  const Y = now.getFullYear(), Mo = pad(now.getMonth()+1), D = pad(now.getDate());
+  switch (settings.tsFormat) {
+    case 'HH:MM':     return `${H}:${M}`;
+    case 'HH:MM:SS':  return `${H}:${M}:${S}`;
+    case 'DATE_HH:MM':return `${Y}/${Mo}/${D} ${H}:${M}`;
+    case 'FULL':      return `${Y}/${Mo}/${D} ${H}:${M}:${S}`;
+    default:          return `${H}:${M}`;
+  }
+}
+
+function buildPostText(text) {
+  if (!settings.tsEnabled) return text;
+  const sep = settings.tsSeparator === '\\n' ? '\n' : settings.tsSeparator;
+  return text + sep + getTimestamp();
+}
+
+// ===== RENDER =====
+function render() {
+  const container = document.getElementById('templateContainer');
+  if (templates.length === 0) {
+    container.innerHTML = `<div class="empty"><div class="big">📝</div><p>テンプレートがありません。<br>「追加」タブから作成してください。</p></div>`;
+    return;
+  }
+
+  // Group by category
+  const groups = {};
+  templates.forEach(t => {
+    const cat = t.category || '';
+    if (!groups[cat]) groups[cat] = [];
+    groups[cat].push(t);
+  });
+
+  let html = '';
+  Object.entries(groups).forEach(([cat, items]) => {
+    if (cat) html += `<div class="category-label">${escHtml(cat)}</div>`;
+    html += `<div class="template-list">`;
+    items.forEach(t => {
+      html += `
+        <div class="template-card" id="card-${t.id}">
+          <span class="emoji">${t.emoji}</span>
+          <div class="body">
+            <div class="label">${escHtml(t.label)}</div>
+            <div class="preview">${escHtml(t.text)}</div>
+          </div>
+          <button class="post-btn" onclick="post(event, '${t.id}')">ポスト</button>
+          <div class="edit-actions">
+            <button class="del-btn" onclick="askDelete(event, '${t.id}')">🗑️</button>
+            <span class="drag-handle">⠿</span>
+          </div>
+        </div>`;
+    });
+    html += `</div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===== ACTIONS =====
+function post(e, id) {
+  e.stopPropagation();
+  const t = templates.find(x => x.id === id);
+  if (!t) return;
+  const text = buildPostText(t.text);
+  if (settings.postAction === 'copy') {
+    navigator.clipboard.writeText(text).then(() => toast('クリップボードにコピーしました！'));
+  } else {
+    const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
+    window.open(url, '_blank');
+    toast('Xの投稿画面を開きました');
+  }
+}
+
+function toggleEdit() {
+  document.body.classList.toggle('editing');
+  const btn = document.getElementById('editToggleBtn');
+  btn.textContent = document.body.classList.contains('editing') ? '✅' : '✏️';
+}
+
+function askDelete(e, id) {
+  e.stopPropagation();
+  const t = templates.find(x => x.id === id);
+  if (!t) return;
+  deleteTarget = id;
+  document.getElementById('confirmMsg').textContent = `「${t.label}」を削除しますか？`;
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+
+function confirmDelete() {
+  if (!deleteTarget) return;
+  templates = templates.filter(x => x.id !== deleteTarget);
+  save('templates', templates);
+  render();
+  closeConfirm();
+  toast('削除しました');
+}
+
+function closeConfirm() {
+  deleteTarget = null;
+  document.getElementById('confirmOverlay').classList.remove('open');
+}
+
+// ===== ADD TEMPLATE =====
+function addTemplate() {
+  const label = document.getElementById('newLabel').value.trim();
+  const text  = document.getElementById('newText').value.trim();
+  const cat   = document.getElementById('newCategory').value.trim();
+  const emoji = document.querySelector('.emoji-option.selected')?.dataset.emoji || '📝';
+
+  if (!label) { toast('ラベルを入力してください'); return; }
+  if (!text)  { toast('ポストテキストを入力してください'); return; }
+
+  templates.push({ id: uid(), emoji, label, text, category: cat });
+  save('templates', templates);
+  render();
+  clearForm();
+  switchTab('post');
+  toast('テンプレートを追加しました！');
+}
+
+function clearForm() {
+  document.getElementById('newLabel').value = '';
+  document.getElementById('newText').value = '';
+  document.getElementById('newCategory').value = '';
+  document.querySelectorAll('.emoji-option').forEach(b => b.classList.remove('selected'));
+  document.querySelector('.emoji-option')?.classList.add('selected');
+}
+
+// ===== EMOJI PICKER =====
+function renderEmojiPicker() {
+  const picker = document.getElementById('emojiPicker');
+  picker.innerHTML = EMOJIS.map((e, i) =>
+    `<button type="button" class="emoji-option${i===0?' selected':''}" data-emoji="${e}" onclick="selectEmoji(this)">${e}</button>`
+  ).join('');
+}
+
+function selectEmoji(btn) {
+  document.querySelectorAll('.emoji-option').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+// ===== SETTINGS =====
+function loadSettings() {
+  document.getElementById('tsEnabled').checked = settings.tsEnabled;
+  document.getElementById('tsFormat').value = settings.tsFormat;
+  document.getElementById('tsSeparator').value = settings.tsSeparator;
+  document.getElementById('postAction').value = settings.postAction;
+  updateTsPreview();
+}
+
+function saveSetting(key, val) {
+  settings[key] = val;
+  save('settings', settings);
+}
+
+function updateTsPreview() {
+  document.getElementById('tsPreview').textContent = '例: ' + getTimestamp();
+}
+
+// ===== EXPORT / IMPORT =====
+function exportData() {
+  const blob = new Blob([JSON.stringify(templates, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'x-templates.json';
+  a.click();
+}
+
+function importData(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) throw new Error();
+      templates = data.map(t => ({ id: t.id || uid(), emoji: t.emoji||'📝', label: t.label||'', text: t.text||'', category: t.category||'' }));
+      save('templates', templates);
+      render();
+      toast(`${templates.length}件インポートしました`);
+    } catch { toast('インポートに失敗しました'); }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+// ===== TAB =====
+function switchTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelectorAll('.tab')[['post','add','settings'].indexOf(name)].classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+
+  // Exit edit mode when switching tabs
+  if (name !== 'post') {
+    document.body.classList.remove('editing');
+    document.getElementById('editToggleBtn').textContent = '✏️';
+  }
+  if (name === 'settings') updateTsPreview();
+}
+
+// ===== TOAST =====
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ===== INIT =====
+renderEmojiPicker();
+loadSettings();
+render();
+
+// Close overlay on backdrop click
+document.getElementById('confirmOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeConfirm();
+});
+
+// PWA install hint for iOS
+if (navigator.standalone === false && /iPhone|iPad/i.test(navigator.userAgent)) {
+  setTimeout(() => toast('💡 ホーム画面に追加するとアプリとして使えます'), 2000);
+}
+</script>
+</body>
+</html>
