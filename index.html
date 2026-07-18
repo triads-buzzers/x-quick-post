@@ -590,6 +590,29 @@
   </div>
 
   <div class="settings-group">
+    <h3>ジャーナル連携</h3>
+    <div class="setting-row">
+      <div class="info">
+        <div class="name">ジャーナルに記入</div>
+        <div class="desc">ポスト時にJournalアプリへショートカット経由で記入</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="journalEnabled" onchange="saveSetting('journalEnabled', this.checked)">
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+    <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
+      <div class="info">
+        <div class="name">ショートカット名</div>
+        <div class="desc">Journalの「しょうへいジャーナル」にCreate Entryするショートカットの名前と完全に一致させてください</div>
+      </div>
+      <input type="text" class="setting-select" id="journalShortcutName" style="width:100%;" placeholder="例: しょうへいジャーナルに追加" oninput="saveSetting('journalShortcutName', this.value)">
+      <button class="btn-secondary" onclick="testJournalShortcut()" style="width:100%; border-radius:10px; padding:12px;">🧪 テスト実行</button>
+    </div>
+  </div>
+
+  <div class="settings-group">
     <h3>データ</h3>
     <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
       <button class="btn-secondary" onclick="exportData()" style="width:100%; border-radius:10px; padding:12px;">📤 テンプレートをエクスポート</button>
@@ -645,7 +668,8 @@ function load(key, def) {
 function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
 
 let templates = load('templates', DEFAULT_TEMPLATES);
-let settings = load('settings', { tsEnabled: true, tsFormat: 'HH:MM', tsSeparator: ' ', postAction: 'intent' });
+const DEFAULT_SETTINGS = { tsEnabled: true, tsFormat: 'HH:MM', tsSeparator: ' ', postAction: 'intent', journalEnabled: false, journalShortcutName: 'しょうへいジャーナルに追加' };
+let settings = Object.assign({}, DEFAULT_SETTINGS, load('settings', DEFAULT_SETTINGS));
 let deleteTarget = null;
 
 // ===== TIMESTAMP =====
@@ -727,6 +751,21 @@ function post(e, id) {
     window.open(url, '_blank');
     toast('Xの投稿画面を開きました');
   }
+  if (settings.journalEnabled && settings.journalShortcutName.trim()) {
+    runJournalShortcut(text);
+  }
+}
+
+// ===== JOURNAL (Shortcuts bridge) =====
+function runJournalShortcut(text) {
+  const name = encodeURIComponent(settings.journalShortcutName.trim());
+  const url = `shortcuts://run-shortcut?name=${name}&input=text&text=${encodeURIComponent(text)}`;
+  window.location.href = url;
+}
+
+function testJournalShortcut() {
+  if (!settings.journalShortcutName.trim()) { toast('ショートカット名を入力してください'); return; }
+  runJournalShortcut('テスト投稿 ' + getTimestamp());
 }
 
 function toggleEdit() {
@@ -803,6 +842,8 @@ function loadSettings() {
   document.getElementById('tsFormat').value = settings.tsFormat;
   document.getElementById('tsSeparator').value = settings.tsSeparator;
   document.getElementById('postAction').value = settings.postAction;
+  document.getElementById('journalEnabled').checked = settings.journalEnabled;
+  document.getElementById('journalShortcutName').value = settings.journalShortcutName;
   updateTsPreview();
 }
 
