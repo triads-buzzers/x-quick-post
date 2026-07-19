@@ -590,11 +590,11 @@
   </div>
 
   <div class="settings-group">
-    <h3>ジャーナル連携（メモ App）</h3>
+    <h3>ジャーナル連携</h3>
     <div class="setting-row">
       <div class="info">
         <div class="name">ジャーナルに記入</div>
-        <div class="desc">ポスト時にメモAppの「しょうへいジャーナル」フォルダへ、Shortcuts経由で記入（今日の分があれば追記、なければ新規作成）</div>
+        <div class="desc">ポスト時にiCloud Driveの「しょうへいジャーナル」フォルダへ、Shortcuts経由で記入（今日の分があれば追記、なければ新規作成）</div>
       </div>
       <label class="toggle">
         <input type="checkbox" id="journalEnabled" onchange="saveSetting('journalEnabled', this.checked)">
@@ -641,28 +641,24 @@
   <div class="dialog" style="max-height: 80vh; overflow-y: auto;">
     <h3>📖 ジャーナル連携のセットアップ手順</h3>
     <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 14px;">
-      このAppはWebブラウザ内で動くため、メモAppに直接書き込むことはできません。<br>
-      代わりに <b>ショートカット（Shortcuts）App</b> を仲介させて、「今日の日付のメモがあれば追記、なければ新規作成」を行います。
+      このAppはWebブラウザ内で動くため、端末上のAppに直接書き込むことはできません。代わりに、リポジトリ同梱の <b>完成済みショートカット</b>
+      (<code>shortcuts/しょうへいジャーナルに追加.shortcut</code>) を仲介させます。手動でアクションを組む必要はありません。
     </p>
-    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>① メモAppの準備（初回のみ）</b></p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>① ショートカットをインポート</b></p>
     <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
-      メモAppに「しょうへいジャーナル」という名前のフォルダを作成しておく。
+      <code>shortcuts/しょうへいジャーナルに追加.shortcut</code> をiPhoneに送る（AirDrop・Files・メッセージなど）。開くとShortcuts Appで「信頼されていないショートカット」の確認画面が出るので内容を確認して「ショートカットを追加」。<br>
+      初回のみ設定 → Shortcuts → 高度な機能 で「信頼されていないショートカットを許可」をONにする必要があります。
     </p>
-    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>② ショートカットを新規作成</b></p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>② 名前を確認</b></p>
     <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
-      名前は、この設定画面の「ショートカット名」欄と完全に一致させる（例: しょうへいジャーナルに追加）。<br>
-      このAppはポスト文を「ショートカットの入力（Shortcut Input）」として渡します。
+      インポートされたショートカットの名前が、この設定画面の「ショートカット名」欄（既定値: しょうへいジャーナルに追加）と完全に一致しているか確認する。
     </p>
-    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>③ アクションを組む</b></p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>③ 動作の仕組み</b></p>
     <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
-      1. 「現在の日付」→「日付をフォーマット」で <code>yyyy/MM/dd</code> 形式の文字列を作る<br>
-      2. 「メモを検索」: フォルダ＝「しょうへいジャーナル」／名前に①の日付文字列を含む、で検索（1件に制限）<br>
-      3. 「もし」（If）: 検索結果の件数 &gt; 0 で分岐<br>
-      　・真（見つかった）→「メモの詳細を取得」で本文を取得し、「テキスト」で 既存本文＋改行＋ショートカットの入力 を結合し、そのメモの本文を更新するアクションで上書き<br>
-      　・偽（見つからない）→「メモを作成」: フォルダ＝「しょうへいジャーナル」／タイトル＝①の日付文字列／本文＝ショートカットの入力
+      ポストするたびに、iCloud Drive → Shortcuts → 「しょうへいジャーナル」フォルダ内の <code>今日の日付.txt</code>（例: 2026-07-19.txt）に、あれば追記、なければ新規作成します。Notesアプリの「既存メモへの追記」には信頼できる公式アクションが無いため、確実に動くテキストファイル方式にしています。Filesアプリからいつでも読めます。
     </p>
     <p style="color: var(--text-muted); font-size: 12.5px; line-height: 1.7; margin-bottom: 18px; background: var(--surface2); border-radius: 10px; padding: 10px 12px;">
-      ⚠️ メモを「上書き更新」するアクションの名称・対応状況はiOSのバージョンによって異なります。Shortcuts Appのアクション検索欄で「メモ」と入力し、利用可能なアクションを確認してください。上書き系アクションが無い場合は、見つかったメモを「メモを表示」で開き、末尾に貼り付ける半自動フローにしてください。
+      💡 中身を変更したい場合は <code>shortcuts/shohei-journal.cherri</code>（<a href="https://cherrilang.org" target="_blank" rel="noopener" style="color:var(--accent);">Cherri</a>ソース）を編集し、<code>shortcuts/README.md</code> の手順で再ビルドしてください。
     </p>
     <div class="dialog-actions">
       <button class="btn-secondary" style="width:100%; text-align:center; padding:14px;" onclick="closeJournalHelp()">閉じる</button>

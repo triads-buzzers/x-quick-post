@@ -1,0 +1,21 @@
+#define name しょうへいジャーナルに追加
+#define color green
+#define inputs text
+#define noinput askfor text
+
+#include 'actions/documents'
+#include 'actions/calendar'
+
+@input = ShortcutInput
+
+@today = formatDate(CurrentDate, "Custom", "yyyy-MM-dd")
+@path = "しょうへいジャーナル/{@today}.txt"
+
+@existing = getFile(@path, nil, false)
+
+if @existing {
+	@entry = "\n{@input}"
+	appendToFile(@path, @entry)
+} else {
+	saveFile(@path, @input, false)
+}
