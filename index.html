@@ -590,11 +590,11 @@
   </div>
 
   <div class="settings-group">
-    <h3>ジャーナル連携</h3>
+    <h3>ジャーナル連携（メモ App）</h3>
     <div class="setting-row">
       <div class="info">
         <div class="name">ジャーナルに記入</div>
-        <div class="desc">ポスト時にJournalアプリへショートカット経由で記入</div>
+        <div class="desc">ポスト時にメモAppの「しょうへいジャーナル」フォルダへ、Shortcuts経由で記入（今日の分があれば追記、なければ新規作成）</div>
       </div>
       <label class="toggle">
         <input type="checkbox" id="journalEnabled" onchange="saveSetting('journalEnabled', this.checked)">
@@ -605,10 +605,11 @@
     <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
       <div class="info">
         <div class="name">ショートカット名</div>
-        <div class="desc">Journalの「しょうへいジャーナル」にCreate Entryするショートカットの名前と完全に一致させてください</div>
+        <div class="desc">下の手順で作成するショートカットの名前と完全に一致させてください</div>
       </div>
       <input type="text" class="setting-select" id="journalShortcutName" style="width:100%;" placeholder="例: しょうへいジャーナルに追加" oninput="saveSetting('journalShortcutName', this.value)">
       <button class="btn-secondary" onclick="testJournalShortcut()" style="width:100%; border-radius:10px; padding:12px;">🧪 テスト実行</button>
+      <button class="btn-secondary" onclick="openJournalHelp()" style="width:100%; border-radius:10px; padding:12px;">📖 セットアップ手順を見る</button>
     </div>
   </div>
 
@@ -630,6 +631,41 @@
     <div class="dialog-actions">
       <button class="btn-danger" onclick="confirmDelete()">削除する</button>
       <button class="btn-secondary" style="width:100%; text-align:center; padding:14px;" onclick="closeConfirm()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Journal Setup Help Dialog -->
+<div class="overlay" id="journalHelpOverlay">
+  <div class="dialog" style="max-height: 80vh; overflow-y: auto;">
+    <h3>📖 ジャーナル連携のセットアップ手順</h3>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 14px;">
+      このAppはWebブラウザ内で動くため、メモAppに直接書き込むことはできません。<br>
+      代わりに <b>ショートカット（Shortcuts）App</b> を仲介させて、「今日の日付のメモがあれば追記、なければ新規作成」を行います。
+    </p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>① メモAppの準備（初回のみ）</b></p>
+    <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
+      メモAppに「しょうへいジャーナル」という名前のフォルダを作成しておく。
+    </p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>② ショートカットを新規作成</b></p>
+    <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
+      名前は、この設定画面の「ショートカット名」欄と完全に一致させる（例: しょうへいジャーナルに追加）。<br>
+      このAppはポスト文を「ショートカットの入力（Shortcut Input）」として渡します。
+    </p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>③ アクションを組む</b></p>
+    <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
+      1. 「現在の日付」→「日付をフォーマット」で <code>yyyy/MM/dd</code> 形式の文字列を作る<br>
+      2. 「メモを検索」: フォルダ＝「しょうへいジャーナル」／名前に①の日付文字列を含む、で検索（1件に制限）<br>
+      3. 「もし」（If）: 検索結果の件数 &gt; 0 で分岐<br>
+      　・真（見つかった）→「メモの詳細を取得」で本文を取得し、「テキスト」で 既存本文＋改行＋ショートカットの入力 を結合し、そのメモの本文を更新するアクションで上書き<br>
+      　・偽（見つからない）→「メモを作成」: フォルダ＝「しょうへいジャーナル」／タイトル＝①の日付文字列／本文＝ショートカットの入力
+    </p>
+    <p style="color: var(--text-muted); font-size: 12.5px; line-height: 1.7; margin-bottom: 18px; background: var(--surface2); border-radius: 10px; padding: 10px 12px;">
+      ⚠️ メモを「上書き更新」するアクションの名称・対応状況はiOSのバージョンによって異なります。Shortcuts Appのアクション検索欄で「メモ」と入力し、利用可能なアクションを確認してください。上書き系アクションが無い場合は、見つかったメモを「メモを表示」で開き、末尾に貼り付ける半自動フローにしてください。
+    </p>
+    <div class="dialog-actions">
+      <button class="btn-secondary" style="width:100%; text-align:center; padding:14px;" onclick="closeJournalHelp()">閉じる</button>
     </div>
   </div>
 </div>
@@ -766,6 +802,14 @@ function runJournalShortcut(text) {
 function testJournalShortcut() {
   if (!settings.journalShortcutName.trim()) { toast('ショートカット名を入力してください'); return; }
   runJournalShortcut('テスト投稿 ' + getTimestamp());
+}
+
+function openJournalHelp() {
+  document.getElementById('journalHelpOverlay').classList.add('open');
+}
+
+function closeJournalHelp() {
+  document.getElementById('journalHelpOverlay').classList.remove('open');
 }
 
 function toggleEdit() {
@@ -918,6 +962,10 @@ render();
 // Close overlay on backdrop click
 document.getElementById('confirmOverlay').addEventListener('click', function(e) {
   if (e.target === this) closeConfirm();
+});
+
+document.getElementById('journalHelpOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeJournalHelp();
 });
 
 // PWA install hint for iOS
