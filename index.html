@@ -593,8 +593,8 @@
     <h3>ジャーナル連携</h3>
     <div class="setting-row">
       <div class="info">
-        <div class="name">ジャーナルに記入</div>
-        <div class="desc">ポスト時にiCloud Driveの「しょうへいジャーナル」フォルダへ、Shortcuts経由で記入（今日の分があれば追記、なければ新規作成）</div>
+        <div class="name">ポスト後に共有シートを開く</div>
+        <div class="desc">iOS標準の共有シートを自動で開きます。そこで「ジャーナル」を選ぶと、Journal Appの新規エントリ画面にポスト本文が入った状態で開きます</div>
       </div>
       <label class="toggle">
         <input type="checkbox" id="journalEnabled" onchange="saveSetting('journalEnabled', this.checked)">
@@ -603,13 +603,8 @@
       </label>
     </div>
     <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
-      <div class="info">
-        <div class="name">ショートカット名</div>
-        <div class="desc">下の手順で作成するショートカットの名前と完全に一致させてください</div>
-      </div>
-      <input type="text" class="setting-select" id="journalShortcutName" style="width:100%;" placeholder="例: しょうへいジャーナルに追加" oninput="saveSetting('journalShortcutName', this.value)">
-      <button class="btn-secondary" onclick="testJournalShortcut()" style="width:100%; border-radius:10px; padding:12px;">🧪 テスト実行</button>
-      <button class="btn-secondary" onclick="openJournalHelp()" style="width:100%; border-radius:10px; padding:12px;">📖 セットアップ手順を見る</button>
+      <button class="btn-secondary" onclick="testJournalShare()" style="width:100%; border-radius:10px; padding:12px;">🧪 テスト実行</button>
+      <button class="btn-secondary" onclick="openJournalHelp()" style="width:100%; border-radius:10px; padding:12px;">📖 仕組みと使い方を見る</button>
     </div>
   </div>
 
@@ -639,26 +634,24 @@
 <!-- Journal Setup Help Dialog -->
 <div class="overlay" id="journalHelpOverlay">
   <div class="dialog" style="max-height: 80vh; overflow-y: auto;">
-    <h3>📖 ジャーナル連携のセットアップ手順</h3>
+    <h3>📖 ジャーナル連携の仕組みと使い方</h3>
     <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 14px;">
-      このAppはWebブラウザ内で動くため、端末上のAppに直接書き込むことはできません。代わりに、リポジトリ同梱の <b>完成済みショートカット</b>
-      (<code>shortcuts/しょうへいジャーナルに追加.shortcut</code>) を仲介させます。手動でアクションを組む必要はありません。
+      Shortcutsアプリのインポートは使いません。代わりに、iOS/Safari標準の「共有」機能（Web Share API）を使って、OS標準の共有シートをそのまま開きます。インストールも設定ファイルの読み込みも一切不要です。
     </p>
-    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>① ショートカットをインポート</b></p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>① トグルをONにする</b></p>
     <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
-      <code>shortcuts/しょうへいジャーナルに追加.shortcut</code> をiPhoneに送る（AirDrop・Files・メッセージなど）。開くとShortcuts Appで「信頼されていないショートカット」の確認画面が出るので内容を確認して「ショートカットを追加」。<br>
-      初回のみ設定 → Shortcuts → 高度な機能 で「信頼されていないショートカットを許可」をONにする必要があります。
+      上の「ポスト後に共有シートを開く」をON。以後、ポストボタンを押すたびに自動で共有シートが開きます。
     </p>
-    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>② 名前を確認</b></p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>② 共有シートで「ジャーナル」を選ぶ</b></p>
     <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
-      インポートされたショートカットの名前が、この設定画面の「ショートカット名」欄（既定値: しょうへいジャーナルに追加）と完全に一致しているか確認する。
+      一覧に「ジャーナル」が出ない場合は「その他」を開き、Journal Appをオンにしてください（一度行えば以後は一覧に出ます）。
     </p>
-    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>③ 動作の仕組み</b></p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>③ Journal App側で保存</b></p>
     <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
-      ポストするたびに、iCloud Drive → Shortcuts → 「しょうへいジャーナル」フォルダ内の <code>今日の日付.txt</code>（例: 2026-07-19.txt）に、あれば追記、なければ新規作成します。Notesアプリの「既存メモへの追記」には信頼できる公式アクションが無いため、確実に動くテキストファイル方式にしています。Filesアプリからいつでも読めます。
+      ポスト本文が入った新規エントリ画面が開きます。保存先を「しょうへいジャーナル」に選び、その日すでにエントリがあれば開いて末尾に貼り付け、無ければそのまま保存してください。
     </p>
     <p style="color: var(--text-muted); font-size: 12.5px; line-height: 1.7; margin-bottom: 18px; background: var(--surface2); border-radius: 10px; padding: 10px 12px;">
-      💡 中身を変更したい場合は <code>shortcuts/shohei-journal.cherri</code>（<a href="https://cherrilang.org" target="_blank" rel="noopener" style="color:var(--accent);">Cherri</a>ソース）を編集し、<code>shortcuts/README.md</code> の手順で再ビルドしてください。
+      ⚠️ 「その日の分があれば自動で追記」まではOSの制約上、Shortcutsを含めどの方法でも完全自動化できません（Appleが既存エントリを自動更新する手段を公開していないため）。日付が同じ既存エントリを開いて追記するかどうかは、Journal App側での最後の一手だけ手動になります。
     </p>
     <div class="dialog-actions">
       <button class="btn-secondary" style="width:100%; text-align:center; padding:14px;" onclick="closeJournalHelp()">閉じる</button>
@@ -700,7 +693,7 @@ function load(key, def) {
 function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
 
 let templates = load('templates', DEFAULT_TEMPLATES);
-const DEFAULT_SETTINGS = { tsEnabled: true, tsFormat: 'HH:MM', tsSeparator: ' ', postAction: 'intent', journalEnabled: false, journalShortcutName: 'しょうへいジャーナルに追加' };
+const DEFAULT_SETTINGS = { tsEnabled: true, tsFormat: 'HH:MM', tsSeparator: ' ', postAction: 'intent', journalEnabled: false };
 let settings = Object.assign({}, DEFAULT_SETTINGS, load('settings', DEFAULT_SETTINGS));
 let deleteTarget = null;
 
@@ -783,21 +776,22 @@ function post(e, id) {
     window.open(url, '_blank');
     toast('Xの投稿画面を開きました');
   }
-  if (settings.journalEnabled && settings.journalShortcutName.trim()) {
-    runJournalShortcut(text);
+  if (settings.journalEnabled) {
+    shareToJournal(text);
   }
 }
 
-// ===== JOURNAL (Shortcuts bridge) =====
-function runJournalShortcut(text) {
-  const name = encodeURIComponent(settings.journalShortcutName.trim());
-  const url = `shortcuts://run-shortcut?name=${name}&input=text&text=${encodeURIComponent(text)}`;
-  window.location.href = url;
+// ===== JOURNAL (native iOS Share Sheet, no Shortcuts needed) =====
+function shareToJournal(text) {
+  if (navigator.share) {
+    navigator.share({ text }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(text).then(() => toast('この環境は共有シートに未対応です。コピーしました'));
+  }
 }
 
-function testJournalShortcut() {
-  if (!settings.journalShortcutName.trim()) { toast('ショートカット名を入力してください'); return; }
-  runJournalShortcut('テスト投稿 ' + getTimestamp());
+function testJournalShare() {
+  shareToJournal('テスト投稿 ' + getTimestamp());
 }
 
 function openJournalHelp() {
@@ -883,7 +877,6 @@ function loadSettings() {
   document.getElementById('tsSeparator').value = settings.tsSeparator;
   document.getElementById('postAction').value = settings.postAction;
   document.getElementById('journalEnabled').checked = settings.journalEnabled;
-  document.getElementById('journalShortcutName').value = settings.journalShortcutName;
   updateTsPreview();
 }
 
