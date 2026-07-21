@@ -590,11 +590,11 @@
   </div>
 
   <div class="settings-group">
-    <h3>ジャーナル連携</h3>
+    <h3>ジャーナル連携（Bear）</h3>
     <div class="setting-row">
       <div class="info">
-        <div class="name">ポスト後に共有シートを開く</div>
-        <div class="desc">iOS標準の共有シートを自動で開きます。そこで「ジャーナル」を選ぶと、Journal Appの新規エントリ画面にポスト本文が入った状態で開きます</div>
+        <div class="name">Bearのデイリーノートに追記</div>
+        <div class="desc">ポストするたびに、Bearの指定ノート末尾へ「日時＋本文」を自動で追記します</div>
       </div>
       <label class="toggle">
         <input type="checkbox" id="journalEnabled" onchange="saveSetting('journalEnabled', this.checked)">
@@ -603,7 +603,12 @@
       </label>
     </div>
     <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:10px;">
-      <button class="btn-secondary" onclick="testJournalShare()" style="width:100%; border-radius:10px; padding:12px;">🧪 テスト実行</button>
+      <div class="info">
+        <div class="name">追記先ノートのタイトル</div>
+        <div class="desc">Bearで事前に作成しておいたノートのタイトルと完全に一致させてください</div>
+      </div>
+      <input type="text" class="setting-select" id="journalNoteTitle" style="width:100%;" placeholder="例: デイリーノート" oninput="saveSetting('journalNoteTitle', this.value)">
+      <button class="btn-secondary" onclick="testJournalShare()" style="width:100%; border-radius:10px; padding:12px;">🧪 テスト実行（Bearが開きます）</button>
       <button class="btn-secondary" onclick="openJournalHelp()" style="width:100%; border-radius:10px; padding:12px;">📖 仕組みと使い方を見る</button>
     </div>
   </div>
@@ -636,22 +641,25 @@
   <div class="dialog" style="max-height: 80vh; overflow-y: auto;">
     <h3>📖 ジャーナル連携の仕組みと使い方</h3>
     <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 14px;">
-      Shortcutsアプリのインポートは使いません。代わりに、iOS/Safari標準の「共有」機能（Web Share API）を使って、OS標準の共有シートをそのまま開きます。インストールも設定ファイルの読み込みも一切不要です。
+      Shortcutsアプリも共有シートも使いません。Bearが持つ独自のURL（<code>bear://x-callback-url/add-text</code>）を、ポストボタンを押した瞬間にこのAppが直接呼び出し、指定したノートの末尾に自動で追記します。インストールも権限設定も不要です。
     </p>
-    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>① トグルをONにする</b></p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>① Bearでノートを作成（最初に1回だけ）</b></p>
     <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
-      上の「ポスト後に共有シートを開く」をON。以後、ポストボタンを押すたびに自動で共有シートが開きます。
+      Bearで「デイリーノート」という名前のノートを作成しておく。年が変わったら、このノートを「2026 デイリーノート」のように手動でリネームし、新しく空の「デイリーノート」を作り直してください（Appの設定は変更不要です）。
     </p>
-    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>② 共有シートで「ジャーナル」を選ぶ</b></p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>② タイトルを設定・トグルON</b></p>
     <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
-      一覧に「ジャーナル」が出ない場合は「その他」を開き、Journal Appをオンにしてください（一度行えば以後は一覧に出ます）。
+      上の「追記先ノートのタイトル」に①のノート名を完全一致で入力し、トグルをON。
     </p>
-    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>③ Journal App側で保存</b></p>
+    <p style="color: var(--text); font-size: 14px; line-height: 1.7; margin-bottom: 10px;"><b>③ 追記される内容</b></p>
     <p style="color: var(--text-muted); font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
-      ポスト本文が入った新規エントリ画面が開きます。保存先を「しょうへいジャーナル」に選び、その日すでにエントリがあれば開いて末尾に貼り付け、無ければそのまま保存してください。
+      ポストするたびに、ノート末尾に空行を挟んで<br>
+      <code>2026-07-21 22:15</code><br>
+      <code>（ポスト本文）</code><br>
+      という形で下に向かって追記されていきます。
     </p>
     <p style="color: var(--text-muted); font-size: 12.5px; line-height: 1.7; margin-bottom: 18px; background: var(--surface2); border-radius: 10px; padding: 10px 12px;">
-      ⚠️ 「その日の分があれば自動で追記」まではOSの制約上、Shortcutsを含めどの方法でも完全自動化できません（Appleが既存エントリを自動更新する手段を公開していないため）。日付が同じ既存エントリを開いて追記するかどうかは、Journal App側での最後の一手だけ手動になります。
+      💡 add-textは「指定タイトルのノートが存在する前提」で追記する機能で、無ければ自動作成はしてくれません（Bear公式でも未対応）。だからこそ①のように事前に自分でノートを作っておく方式にしています。iPhone・iPadのどちらから投稿しても、実在する同じノートに確実に追記されます。
     </p>
     <div class="dialog-actions">
       <button class="btn-secondary" style="width:100%; text-align:center; padding:14px;" onclick="closeJournalHelp()">閉じる</button>
@@ -693,7 +701,7 @@ function load(key, def) {
 function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
 
 let templates = load('templates', DEFAULT_TEMPLATES);
-const DEFAULT_SETTINGS = { tsEnabled: true, tsFormat: 'HH:MM', tsSeparator: ' ', postAction: 'intent', journalEnabled: false };
+const DEFAULT_SETTINGS = { tsEnabled: true, tsFormat: 'HH:MM', tsSeparator: ' ', postAction: 'intent', journalEnabled: false, journalNoteTitle: 'デイリーノート' };
 let settings = Object.assign({}, DEFAULT_SETTINGS, load('settings', DEFAULT_SETTINGS));
 let deleteTarget = null;
 
@@ -777,21 +785,33 @@ function post(e, id) {
     toast('Xの投稿画面を開きました');
   }
   if (settings.journalEnabled) {
-    shareToJournal(text);
+    appendToBearNote(t.text);
   }
 }
 
-// ===== JOURNAL (native iOS Share Sheet, no Shortcuts needed) =====
-function shareToJournal(text) {
-  if (navigator.share) {
-    navigator.share({ text }).catch(() => {});
-  } else {
-    navigator.clipboard.writeText(text).then(() => toast('この環境は共有シートに未対応です。コピーしました'));
-  }
+// ===== JOURNAL (Bear x-callback-url, no Shortcuts/Share Sheet needed) =====
+function journalEntryText(postText) {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const dateStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+  const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  return `\n\n${dateStr} ${timeStr}\n${postText}`;
+}
+
+function appendToBearNote(postText, openNote) {
+  const title = (settings.journalNoteTitle || '').trim();
+  if (!title) { toast('ノートタイトルを設定してください'); return; }
+  const params = new URLSearchParams({
+    title,
+    mode: 'append',
+    text: journalEntryText(postText),
+    open_note: openNote ? 'yes' : 'no',
+  });
+  window.location.href = `bear://x-callback-url/add-text?${params.toString()}`;
 }
 
 function testJournalShare() {
-  shareToJournal('テスト投稿 ' + getTimestamp());
+  appendToBearNote('テスト投稿 ' + getTimestamp(), true);
 }
 
 function openJournalHelp() {
@@ -877,6 +897,7 @@ function loadSettings() {
   document.getElementById('tsSeparator').value = settings.tsSeparator;
   document.getElementById('postAction').value = settings.postAction;
   document.getElementById('journalEnabled').checked = settings.journalEnabled;
+  document.getElementById('journalNoteTitle').value = settings.journalNoteTitle;
   updateTsPreview();
 }
 
