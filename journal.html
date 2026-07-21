@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bearジャーナル">
+  <meta name="theme-color" content="#000000">
+  <title>Bearジャーナル</title>
+  <style>
+    :root {
+      --bg: #000;
+      --surface: #111;
+      --surface2: #1a1a1a;
+      --border: #2a2a2a;
+      --text: #e7e9ea;
+      --text-muted: #71767b;
+      --accent: #e0a458;
+      --accent-hover: #c98f45;
+      --radius: 16px;
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: calc(var(--safe-top) + 20px) 16px calc(var(--safe-bottom) + 30px);
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    textarea, input[type=text] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      padding: 12px 14px;
+      outline: none;
+      resize: vertical;
+    }
+
+    textarea:focus, input[type=text]:focus { border-color: var(--accent); }
+
+    textarea { min-height: 130px; margin-bottom: 12px; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s, background 0.15s;
+      border-radius: 30px;
+    }
+    button:active { opacity: 0.7; }
+
+    .btn-row { display: flex; gap: 10px; }
+
+    .btn-secondary {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 13px;
+    }
+
+    .btn-primary {
+      flex: 2;
+      background: var(--accent);
+      color: #1a1206;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 13px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .settings-field { margin-top: 4px; }
+    .desc { font-size: 12.5px; color: var(--text-muted); margin-top: 8px; line-height: 1.6; }
+
+    #toast {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 24px);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 20px;
+      border-radius: 30px;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (min-width: 600px) {
+      body { max-width: 520px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>🐻 Bearジャーナル</h1>
+
+<div class="card">
+  <label for="entryText">投稿内容</label>
+  <textarea id="entryText" placeholder="ここに貼り付け、または入力してください"></textarea>
+  <div class="btn-row">
+    <button class="btn-secondary" onclick="pasteFromClipboard()">📋 貼り付け</button>
+    <button class="btn-primary" onclick="append()">Bearに追記</button>
+  </div>
+</div>
+
+<div class="card">
+  <label for="noteTitle">追記先ノートのタイトル</label>
+  <input type="text" id="noteTitle" placeholder="例: デイリーノート" oninput="saveTitle()">
+  <p class="desc">
+    Bearで事前に作成しておいたノートのタイトルと完全に一致させてください。ノートが存在しない場合は追記されません（自動作成はされません）。
+  </p>
+  <p class="desc">
+    追記される内容は、ノート末尾に空行を挟んで<br>
+    <code>YYYY-MM-DD HH:MM</code><br>
+    <code>（投稿内容）</code><br>
+    という形になります。
+  </p>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const TITLE_KEY = 'bearJournalNoteTitle';
+
+function loadTitle() {
+  return localStorage.getItem(TITLE_KEY) || 'デイリーノート';
+}
+function saveTitle() {
+  localStorage.setItem(TITLE_KEY, document.getElementById('noteTitle').value);
+}
+
+document.getElementById('noteTitle').value = loadTitle();
+
+async function pasteFromClipboard() {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text) {
+      document.getElementById('entryText').value = text;
+      toast('貼り付けました');
+    } else {
+      toast('クリップボードが空です');
+    }
+  } catch (e) {
+    toast('クリップボードを読み取れませんでした');
+  }
+}
+
+function journalEntryText(postText) {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const dateStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+  const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  return `\n\n${dateStr} ${timeStr}\n${postText}`;
+}
+
+function append() {
+  const text = document.getElementById('entryText').value.trim();
+  if (!text) { toast('投稿内容を入力してください'); return; }
+  const title = document.getElementById('noteTitle').value.trim();
+  if (!title) { toast('ノートタイトルを設定してください'); return; }
+
+  const params = new URLSearchParams({
+    title,
+    mode: 'append',
+    text: journalEntryText(text),
+    open_note: 'yes',
+  });
+  window.location.href = `bear://x-callback-url/add-text?${params.toString()}`;
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
